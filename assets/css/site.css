@@ -310,24 +310,7 @@ details.more[open] summary::before{content:"\2212"}
 .proto-note{display:inline-block;max-width:100%;overflow-wrap:anywhere;margin:1rem 0 0;padding:.5rem .75rem;border:1px dashed var(--margin);font-size:min(.875rem,4.4vw);line-height:1.4;color:var(--margin);background:transparent}
 .band-black .proto-note{border-color:var(--ink);color:var(--ink)}
 
-/* Motion (Orion pattern): reveal rise, letter assemble; still under reduced motion or Pause */
-.motion-ready .rise{opacity:0;transform:translate3d(0,24px,0);transition:opacity .8s var(--ease) var(--rise,0ms),transform .9s var(--ease) var(--rise,0ms)}
-.motion-ready .rise.in{opacity:1;transform:none}
-.as-word{display:inline-block;white-space:nowrap}
-.as-ch{display:inline-block}
-.motion-ready [data-assemble] .as-ch{opacity:0;transform:translate3d(var(--x),var(--y),0);filter:blur(4px);transition:opacity .7s var(--ease) var(--d),transform .9s var(--ease) var(--d),filter .7s var(--ease) var(--d)}
-.motion-ready [data-assemble].is-assembled .as-ch{opacity:1;transform:none;filter:none}
-.motion-ready .draw{transform:scaleX(0);transform-origin:left center;transition:transform 1.1s var(--ease) .35s}
-.center .motion-ready .draw,.motion-ready .center .draw{transform-origin:center}
-.motion-ready .draw.in{transform:none}
-body.motion-off .rise,body.motion-off [data-assemble] .as-ch,body.motion-off .draw{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
-body.motion-off *{transition-duration:0s!important;animation:none!important}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{transition-duration:0s!important;animation:none!important}
-  .motion-ready .rise,.motion-ready [data-assemble] .as-ch,.motion-ready .draw{opacity:1!important;transform:none!important;filter:none!important}
-  .card:hover,.short:hover,.btn:hover{transform:none}
-}
+/* Motion lives in the motion system v2 block near the end of this file. */
 
 /* Brand page */
 .cover-card{position:relative;background:var(--paper);border:1px solid var(--line);padding:clamp(40px,6vw,80px) clamp(16px,5vw,64px);text-align:center}
@@ -380,7 +363,235 @@ pre.code{margin:0;padding:1.25rem 1.5rem;background:var(--black);color:var(--pap
 .tex-field .label .num,.tex-grid .label .num{color:var(--rust-deep)}
 .band-black .label .num{color:var(--paper)}
 .co .card-foot .go{text-transform:none;letter-spacing:.02em;overflow-wrap:break-word}
-.motion-ready .rise:focus-within{opacity:1;transform:none;transition:none}
+
+/* ==========================================================================
+   Motion system v2: "kinetic drafting table"
+   Only transform, opacity, clip-path and SVG stroke-dashoffset animate. Hidden start states exist
+   only under prefers-reduced-motion:no-preference AND html.js-anim (set in <head>, removed by a
+   3s failsafe if site.js never runs). Reduced motion, Pause motion and print force everything visible.
+   ========================================================================== */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--expo:cubic-bezier(.16,1,.3,1);--snap:cubic-bezier(.7,0,.2,1)}
+main,.site-footer{overflow-x:clip}
+.page-hero{position:relative;isolation:isolate;overflow:clip}
+
+/* 1a. Blueprint drafting overlay (hero, page heroes, brand cover) */
+.bp{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;fill:none;stroke:var(--line);stroke-width:1.25;stroke-linecap:square;overflow:hidden}
+.bp path,.bp circle,.bp line{vector-effect:non-scaling-stroke}
+.bp .rust{stroke:var(--rust);stroke-width:1.5}
+.bp .faint{opacity:.55}
+.bp .ring line{stroke:var(--line)}
+.bp .scan{stroke:var(--rust);stroke-width:1;opacity:0}
+.bp .l1,.bp .l2,.bp .l3{transform:translate3d(calc(var(--px,0)*var(--k,10px)),calc(var(--py,0)*var(--k,10px) + var(--sy,0)*var(--ks,40px)),0);will-change:transform}
+.bp .l1{--k:-8px;--ks:-30px}.bp .l2{--k:14px;--ks:60px}.bp .l3{--k:24px;--ks:110px}
+.bp .ring{transform-box:view-box;transform-origin:1110px 470px}
+.bp-page .ring{transform-origin:1150px 430px}
+@media (max-width:63.99em){.bp{opacity:.7}.bp-page{opacity:.55}}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim .bp .d{stroke-dasharray:1 1;stroke-dashoffset:1;animation:bp-draw 1.8s var(--expo) calc(var(--bd,0ms) + 150ms) forwards}
+  .js-anim .bp .ring line{opacity:0;animation:bp-fade .6s ease 1.1s forwards}
+  .js-anim .bp .ring{animation:bp-spin 90s linear infinite}
+  .js-anim .bp .scan{animation:bp-scan 9s var(--snap) 2.2s infinite}
+}
+@keyframes bp-draw{to{stroke-dashoffset:0}}
+@keyframes bp-fade{to{opacity:1}}
+@keyframes bp-spin{to{transform:rotate(360deg)}}
+@keyframes bp-scan{0%{transform:translateY(60px);opacity:0}8%{opacity:.5}70%{opacity:.35}100%{transform:translateY(860px);opacity:0}}
+/* offset photo frame drifts against the cursor */
+.js-anim .hero .frame::before,.js-anim .page-hero .frame::before{transform:translate3d(calc(14px + var(--px,0)*-12px),calc(14px + var(--py,0)*-12px),0);transition:transform .6s var(--expo)}
+
+/* 1b. Scroll-progress ruler (hangs under the sticky header; never takes taps) */
+.ruler{position:absolute;left:0;right:0;top:100%;height:7px;pointer-events:none;overflow:hidden;border-bottom:1px solid var(--line);background:rgba(242,238,229,.9)}
+.ruler-fill{position:absolute;inset:0;background:var(--rust);transform:scaleX(var(--p,0));transform-origin:left center;opacity:.9}
+.ruler-ticks{position:absolute;top:0;bottom:0;left:0;width:calc(100% + 40px);
+  background:repeating-linear-gradient(90deg,var(--charcoal) 0 1px,transparent 1px 8px) left bottom/100% 3px no-repeat,
+             repeating-linear-gradient(90deg,var(--charcoal) 0 1px,transparent 1px 40px) left bottom/100% 7px no-repeat;
+  opacity:.55;transform:translate3d(calc(var(--p,0)*-40px*12),0,0)}
+.ruler-read{position:fixed;right:max(4vw,12px);top:calc(var(--header-h) + 12px);pointer-events:none;padding:.25rem .5rem;background:var(--paper);border:1px solid var(--charcoal);font:600 .8125rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--charcoal);font-variant-numeric:tabular-nums;opacity:0;transform:translate3d(0,-6px,0);transition:opacity .3s var(--ease),transform .3s var(--ease)}
+.ruler-read b{font-weight:800;color:var(--rust-deep)}
+.scrolled .ruler-read{opacity:1;transform:none}
+.site-header:has(+ .mobile-menu.open) .ruler-read{opacity:0}
+/* phones, short landscape and large text: the fixed chip would sit on top of body copy; the 7px ruler still shows progress */
+@media (max-width:39.99em),(max-height:32em){.ruler-read{display:none}}
+
+/* 2a. Kinetic headline: words in clip-path windows slide up, scale-settle line by line */
+.kw{display:inline-block;white-space:nowrap;clip-path:inset(-.12em -.2em -.18em -.12em)}
+.kw-i{display:inline-block;transform-origin:0 100%}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim h1[data-assemble]:not(.split){opacity:0}
+  .js-anim h1.split .kw-i{transform:translate3d(0,118%,0) scale(1.18) rotate(4deg);transition:transform 1.05s var(--expo) var(--d,0ms)}
+  .js-anim h1.split.go .kw-i{transform:none}
+  .js-anim .rule3.snap{transform:scaleX(0);transform-origin:left center}
+  .js-anim .rule3.snap.in{animation:rule-snap .7s var(--snap) var(--snapd,0ms) forwards}
+  .js-anim .center .rule3.snap{transform-origin:center}
+}
+@keyframes rule-snap{0%{transform:scaleX(0)}70%{transform:scaleX(1.08)}100%{transform:scaleX(1)}}
+
+/* 2b. Section headings: curtain wipe + blueprint rule that extends */
+h2.wipe{position:relative}
+h2.wipe::after{content:"";position:absolute;left:0;bottom:-.45em;width:min(4.5rem,60%);height:2px;background:var(--rust);transform-origin:left center;pointer-events:none}
+.center h2.wipe::after,.statement h2.wipe::after{left:50%;margin-left:min(-2.25rem,-30%)}
+.section-title h2.wipe::after{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim h2.wipe{clip-path:inset(-.2em 100% -.6em -.1em);transform:translate3d(-.4em,0,0);transition:clip-path 1s var(--snap) var(--wd,0ms),transform 1.1s var(--expo) var(--wd,0ms)}
+  .js-anim h2.wipe::after{transform:scaleX(0);transition:transform .9s var(--expo) calc(var(--wd,0ms) + .45s)}
+  .js-anim h2.wipe.in{clip-path:inset(-.2em -.3em -.6em -.1em);transform:none}
+  .js-anim h2.wipe.in::after{transform:scaleX(1)}
+}
+
+/* 2c. Handwritten notes: ink wipe + tilt settle */
+.note.ink{display:inline-block;transform:rotate(-1.5deg)}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim .note.ink{clip-path:inset(-.3em 100% -.3em -.2em);transform:rotate(-7deg) translate3d(0,4px,0);transition:clip-path 1.3s cubic-bezier(.45,.05,.3,1) var(--nd,900ms),transform 1.4s var(--spring) var(--nd,900ms)}
+  .js-anim .note.ink.in{clip-path:inset(-.3em -.3em -.3em -.2em);transform:rotate(-1.5deg)}
+}
+
+/* 2d. Odometer counters */
+[data-count],.label .num,.section-title .num{font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.25rem),1fr));gap:var(--col-gap);margin:2rem 0 0;max-width:40rem;border-top:1px solid var(--line)}
+.stats>div{display:flex;flex-direction:column;padding-top:1rem;min-width:0}
+.stats dd{order:-1;margin:0;height:1em;overflow:visible;font-family:var(--f-display);font-weight:800;font-size:clamp(2.75rem,2rem + 3vw,4.5rem);line-height:.9;color:var(--charcoal)}
+.stats dt{line-height:1.35;min-height:2.7em;font-weight:600;font-size:var(--t-label);letter-spacing:.14em;text-transform:uppercase;color:var(--margin);margin-top:.5rem;overflow-wrap:anywhere}
+.tex-field .stats dt{color:var(--charcoal)} /* texture under 13px caps, same rule as .tex-field .label */
+.odo{display:inline-block}
+.odo.spin{color:var(--rust-deep)}
+
+/* 3. Dual-track kinetic tape */
+.tape{position:relative;overflow:hidden;padding:clamp(2.25rem,1.5rem + 2.5vw,3.75rem) 0;background:var(--paper);border-block:1px solid var(--line);isolation:isolate}
+.tape::before{content:"";position:absolute;inset:0;z-index:-1;background:url(../img/field-paper-grid-960.webp) center/cover no-repeat;opacity:.7}
+.tape-row{width:116%;margin-left:-8%;overflow:hidden}
+.tape-row.r1{background:var(--black);transform:rotate(-2.2deg);padding:.85rem 0;position:relative;z-index:1;border-block:2px solid var(--rust)}
+.tape-row.r2{background:var(--rust);transform:rotate(1.6deg);padding:.6rem 0;margin-top:-.35rem}
+.tape-track{position:relative;display:flex;width:max-content;will-change:transform}
+/* copies sit on transforms, not layout, so a late web font cannot shift them */
+.tape-run+.tape-run{position:absolute;top:0;left:0;height:100%;transform:translate3d(100%,0,0)}
+.tape-run{display:flex;flex:none;align-items:center}
+.tape-item{flex:none;white-space:nowrap}
+.r1 .tape-item{font-family:var(--f-display);font-weight:800;text-transform:uppercase;font-size:clamp(1.75rem,1rem + 3vw,3.25rem);line-height:1;letter-spacing:.01em;color:var(--paper);padding:0 .1em}
+.r2 .tape-item{font-weight:600;font-size:1rem;letter-spacing:.18em;text-transform:uppercase;color:var(--paper);padding:0 .25em}
+.tape-sep{flex:none;width:.55em;height:.55em;margin:0 1.1em;background:var(--rust)}
+.r1 .tape-sep{width:.7rem;height:.7rem;margin:0 1.5rem}
+.r2 .tape-sep{background:var(--black);width:.5rem;height:.5rem;margin:0 1.25rem}
+.tape-alt .tape-row.r1{transform:rotate(1.8deg)}
+.tape-alt .tape-row.r2{transform:rotate(-1.4deg)}
+
+/* tape text waits for the web fonts (box size is fixed by padding and line-height), then fades in */
+.js-anim .tape:not(.ready) .tape-track{visibility:hidden}
+.js-anim .tape.ready .tape-track{animation:tape-in .6s var(--ease)}
+@keyframes tape-in{from{opacity:0}to{opacity:1}}
+
+/* 4. Card choreography, 3D tilt, registration brackets */
+.swatch,.logo-tile,.type-spec,.do-dont,.btn-demo{position:relative}
+.reg{position:absolute;inset:0;z-index:3;pointer-events:none}
+.reg i{position:absolute;width:18px;height:18px;border:0 solid var(--rust);opacity:0;transition:transform .45s var(--spring),opacity .2s var(--ease)}
+.reg i:nth-child(1){top:10px;left:10px;border-width:2px 0 0 2px;transform:translate3d(-14px,-14px,0)}
+.reg i:nth-child(2){top:10px;right:10px;border-width:2px 2px 0 0;transform:translate3d(14px,-14px,0)}
+.reg i:nth-child(3){bottom:10px;left:10px;border-width:0 0 2px 2px;transform:translate3d(-14px,14px,0)}
+.reg i:nth-child(4){bottom:10px;right:10px;border-width:0 2px 2px 0;transform:translate3d(14px,14px,0)}
+:is(.card,.short,.swatch,.logo-tile,.type-spec,.do-dont,.btn-demo):is(:hover,:focus-within) .reg i{opacity:1;transform:none}
+.short{overflow:hidden}
+.short img{transition:transform .9s var(--expo)}
+.short:hover img{transform:scale(1.07)}
+.card:hover .card-media img{transform:scale(1.07)}
+.tilt{transition:transform .5s var(--expo),border-color .3s var(--ease)!important}
+.tilt.tilting{transition:transform .12s linear,border-color .3s var(--ease)!important}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim .rise{opacity:0;transform:translate3d(0,46px,0) rotate(var(--rot,0deg)) scale(.94);transition:opacity .75s var(--ease) var(--rise,0ms),transform 1.05s var(--expo) var(--rise,0ms)}
+  .js-anim .rise.in{opacity:1;transform:none}
+  .js-anim .swatch.rise{transform:perspective(900px) rotateY(-78deg) translate3d(-24px,0,0);transform-origin:left center}
+  .js-anim .swatch.rise.in{transform:none}
+  .js-anim .rise:focus-within{opacity:1;transform:none;transition:none}
+}
+
+/* brand: click-to-copy hex + stamp */
+.hex{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:3rem;margin:.375rem 0 0;padding:.375rem .625rem;border:1px solid var(--line);background:transparent;color:var(--charcoal);font:inherit;cursor:pointer;text-align:left;transition:border-color .25s var(--ease)}
+.hex:hover{border-color:var(--charcoal)}
+.hex-cta{font-weight:600;font-size:var(--t-label);letter-spacing:.16em;text-transform:uppercase;color:var(--margin)}
+html:not(.js-anim) .hex-cta{visibility:hidden}
+.stamp{position:absolute;left:50%;top:2.25rem;z-index:4;pointer-events:none;padding:.25rem .75rem;border:3px solid var(--rust-deep);background:var(--paper);color:var(--rust-deep);font-family:var(--f-display);font-weight:800;font-size:min(1.75rem,9vw);letter-spacing:.08em;text-transform:uppercase;line-height:1;opacity:0;transform:translate3d(-50%,0,0) rotate(-9deg) scale(2.4)}
+.swatch.copied .stamp{animation:stamp 1.5s var(--spring) forwards}
+@keyframes stamp{0%{opacity:0;transform:translate3d(-50%,0,0) rotate(-14deg) scale(2.4)}18%{opacity:1;transform:translate3d(-50%,0,0) rotate(-9deg) scale(.92)}28%{transform:translate3d(-50%,0,0) rotate(-9deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate3d(-50%,0,0) rotate(-9deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.swatch.copied .stamp{animation:none;opacity:1;transform:translate3d(-50%,0,0) rotate(-9deg)}}
+
+/* 5a. Buttons: magnetic pull, shutter fill, spring press */
+.btn{position:relative;isolation:isolate;overflow:hidden;transform:translate3d(var(--mx,0px),var(--my,0px),0) scale(var(--bs,1));transition:color .3s var(--ease),border-color .3s var(--ease),transform .55s var(--spring)}
+.btn::before{content:"";position:absolute;inset:-2px;z-index:-1;background:var(--rust-deep);transform:scaleX(0);transform-origin:right center;transition:transform .5s var(--snap);pointer-events:none}
+.btn:hover::before,.btn:focus-visible::before{transform:scaleX(1);transform-origin:left center}
+.btn:hover{background:var(--rust);border-color:var(--rust-deep);transform:translate3d(var(--mx,0px),var(--my,0px),0) scale(var(--bs,1))}
+.btn:active{--bs:.93;transition-duration:.08s}
+.btn-outline:hover{background:transparent;color:var(--paper);border-color:var(--charcoal)}
+.btn-outline::before{background:var(--charcoal)}
+.band-black .btn-outline::before{background:var(--paper)}
+.band-black .btn-outline:hover{background:transparent;color:var(--black);border-color:var(--paper)}
+.dl-bar .btn::before{background:var(--paper-shade)}
+.dl-bar .btn:hover{background:var(--paper);border-color:var(--paper-shade)}
+.btn-demo.dark .btn-outline::before{background:var(--paper)}
+
+/* 5b. VU meters */
+.vu{display:inline-flex;align-items:flex-end;gap:2px;width:22px;height:16px;flex:none;vertical-align:-2px}
+.ep-meta .vu{display:inline-flex;gap:2px;align-items:flex-end;width:22px;min-width:22px;margin-right:.375rem}
+.vu i{flex:1;height:100%;background:var(--rust);transform-origin:50% 100%;transform:scaleY(.4)}
+.vu i:nth-child(2n){transform:scaleY(.7)}
+.platform{position:relative}
+.platform>.vu{position:absolute;top:34px;right:clamp(16px,2vw,24px);width:30px;height:24px}
+.vu-big{position:absolute;left:14px;bottom:14px;z-index:1;width:64px;height:40px;gap:3px;pointer-events:none;padding:6px;background:rgba(13,13,13,.72);box-sizing:content-box}
+.vu-big i{background:var(--paper)}
+.vu-big i:nth-child(3n){background:var(--rust)}
+@media (prefers-reduced-motion:no-preference){
+  .vu i{animation:vu 1.05s ease-in-out infinite alternate}
+  .vu i:nth-child(2){animation-duration:.82s;animation-delay:-.3s}
+  .vu i:nth-child(3){animation-duration:1.3s;animation-delay:-.6s}
+  .vu i:nth-child(4){animation-duration:.7s;animation-delay:-.15s}
+  .vu i:nth-child(5){animation-duration:1.15s;animation-delay:-.45s}
+  .vu i:nth-child(6){animation-duration:.9s;animation-delay:-.7s}
+  .vu i:nth-child(7){animation-duration:1.22s;animation-delay:-.2s}
+  .js-anim .vu:not(.on) i{animation-play-state:paused}
+}
+@keyframes vu{0%{transform:scaleY(.15)}25%{transform:scaleY(.85)}45%{transform:scaleY(.4)}70%{transform:scaleY(1)}100%{transform:scaleY(.25)}}
+
+/* 5c. Nav: sliding rust indicator + coordinate node */
+.nav{position:relative}
+.nav-ind,.nav-node{position:absolute;left:0;pointer-events:none;opacity:0;transition:transform .5s var(--snap),opacity .3s var(--ease)}
+.nav-ind{bottom:.95rem;width:100px;height:2px;background:var(--rust);transform-origin:0 50%}
+.nav-node{bottom:calc(.95rem - 3px);width:8px;height:8px;background:var(--rust);margin-left:-4px}
+.nav.has-ind a:not(.btn){background-size:0 2px!important}
+.nav.has-ind.show .nav-ind,.nav.has-ind.show .nav-node{opacity:1}
+
+/* Band drafting marks: tick ruler on the top edge + crosshairs */
+.bt{position:absolute;left:0;right:0;top:0;height:10px;pointer-events:none;z-index:0;opacity:.8;
+  background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 12px) left top/100% 5px no-repeat,
+             repeating-linear-gradient(90deg,var(--margin) 0 1px,transparent 1px 120px) left top/100% 10px no-repeat;transform-origin:left center}
+.xh{position:absolute;top:26px;width:26px;height:26px;pointer-events:none;z-index:0}
+.xh.l{left:max(2.5%,6px)}.xh.r{right:max(2.5%,6px)}
+.xh::before,.xh::after{content:"";position:absolute;background:var(--margin)}
+.xh::before{left:0;right:0;top:50%;height:1px}
+.xh::after{top:0;bottom:0;left:50%;width:1px}
+.band-black .bt{background:repeating-linear-gradient(90deg,rgba(242,238,229,.3) 0 1px,transparent 1px 12px) left top/100% 5px no-repeat,repeating-linear-gradient(90deg,rgba(242,238,229,.6) 0 1px,transparent 1px 120px) left top/100% 10px no-repeat}
+.band-black .xh::before,.band-black .xh::after{background:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  .js-anim .bt{transform:scaleX(0);transition:transform 1.6s var(--expo)}
+  .js-anim .xh{opacity:0;transform:rotate(-135deg) scale(.3);transition:transform 1.1s var(--spring) .25s,opacity .4s var(--ease) .25s}
+  .js-anim .marks-in .bt{transform:none}
+  .js-anim .marks-in .xh{opacity:1;transform:none}
+  .js-anim .draw{transform:scaleX(0);transform-origin:left center;transition:transform 1.1s var(--expo) .35s}
+  .js-anim .center .draw{transform-origin:center}
+  .js-anim .draw.in{transform:none}
+}
+
+/* Kill switches: Pause motion, reduced motion, print */
+body.motion-off *,body.motion-off *::before,body.motion-off *::after{animation:none!important;transition-duration:0s!important}
+body.motion-off :is(.rise,.kw-i,h2.wipe,.note.ink,.xh,.bt,.draw,.rule3.snap,.tape-track,.btn,.tilt,.bp .l1,.bp .l2,.bp .l3),
+body.motion-off h2.wipe::after{opacity:1!important;transform:none!important;clip-path:none!important}
+body.motion-off .bp .d{stroke-dashoffset:0!important}
+body.motion-off h1[data-assemble]{opacity:1!important}
+body.motion-off .note.ink{transform:rotate(-1.5deg)!important}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:0s!important;animation:none!important}
+  :is(.rise,.kw-i,h2.wipe,.xh,.bt,.draw,.rule3.snap,.tape-track,.btn,.tilt,.bp .l1,.bp .l2,.bp .l3),h2.wipe::after{opacity:1!important;transform:none!important;clip-path:none!important}
+  .bp .d{stroke-dashoffset:0!important}
+  h1[data-assemble]{opacity:1!important}
+  .note.ink{clip-path:none!important;transform:rotate(-1.5deg)!important}
+}
 
 /* Print (brand standards PDF) */
 @media print{
@@ -392,7 +603,11 @@ pre.code{margin:0;padding:1.25rem 1.5rem;background:var(--black);color:var(--pap
   .cards{gap:14px}
   .type-spec,.do-dont,.btn-demo{padding:18px}
   .grid .lg-5{grid-column:auto / span 5}.grid .lg-6.lg-start-7{grid-column:7 / span 6}
-  .rise,.as-ch,.draw{opacity:1!important;transform:none!important;filter:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  :is(.rise,.kw-i,h2.wipe,.xh,.draw,.rule3.snap,.tilt,.btn,.note.ink),h2.wipe::after{opacity:1!important;transform:none!important;clip-path:none!important}
+  h1[data-assemble]{opacity:1!important}
+  .bp,.tape,.ruler,.reg,.xh,.bt,.stamp,.hex-cta,.vu,.nav-ind,.nav-node{display:none!important}
+  .hex{border:0;padding:0;min-height:0}
   .band{padding:0;break-inside:auto}
   .print-page{break-before:page;padding-top:.1in}
   .cover-page{min-height:8.6in;display:flex;flex-direction:column;justify-content:center}
