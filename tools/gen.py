@@ -105,6 +105,7 @@ def head(title, desc, path):
 <link rel="preload" href="assets/fonts/BarlowCondensed-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Figtree-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
+<script>(function(d){{d.classList.add("js-anim");setTimeout(function(){{if(!window.__tbMotion)d.classList.remove("js-anim")}},3000)}})(document.documentElement)</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -123,6 +124,7 @@ def header(cur):
     </nav>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">{I["menu"]}</button>
   </div>
+  <div class="ruler" aria-hidden="true"><span class="ruler-fill"></span><span class="ruler-ticks"></span><span class="ruler-read">ELEV <b>000</b>%</span></div>
 </header>
 <div class="mobile-menu" id="mobile-menu">
   <div class="wrap">
@@ -199,14 +201,14 @@ def co_card(c, home=False):
 def platform_cards():
     return f'''<div class="cards c3">
   <article class="card platform">
-    <span class="icon">{I["youtube"]}</span>
+    <span class="icon">{I["youtube"]}</span>{VU}
     <h3>YouTube</h3>
     <p class="handle">@TheBuildNow</p>
     <p>Full episodes on Fridays, Shorts most mornings. This is the home of The Build.</p>
     <div class="card-foot" style="width:100%"><a class="go" href="{YT_SUB}" target="_blank" rel="noopener">Subscribe {I["ext"]}<span class="sr-only"> (opens in a new tab)</span></a></div>
   </article>
   <article class="card platform">
-    <span class="icon">{I["spotify"]}</span>
+    <span class="icon">{I["spotify"]}</span>{VU}
     <h3>Spotify</h3>
     <p class="handle">The Build podcast</p>
     <p>The same episodes as audio, for the truck, the gym or the job site.</p>
@@ -214,7 +216,7 @@ def platform_cards():
     <div class="card-foot" style="width:100%"><a class="go" href="{SPOTIFY}" target="_blank" rel="noopener">Listen {I["ext"]}<span class="sr-only"> (opens in a new tab)</span></a></div>
   </article>
   <article class="card platform">
-    <span class="icon">{I["tiktok"]}</span>
+    <span class="icon">{I["tiktok"]}</span>{VU}
     <h3>TikTok</h3>
     <p class="handle">@mikebmontes</p>
     <p>Short cuts from each episode. Every one points back to the full conversation on YouTube.</p>
@@ -222,9 +224,67 @@ def platform_cards():
   </article>
 </div>'''
 
+
+VU = '<span class="vu" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'
+
+def _slashes(pts):
+    return "".join(f"M{x-7} {y+7}L{x+7} {y-7}" for x, y in pts)
+
+def blueprint(kind="hero"):
+    """Decorative drafting overlay. Every stroke uses pathLength=1 so CSS can draw it with stroke-dashoffset.
+    No text and no data: only dimension lines, brackets, ticks, a compass ring and a crosshair."""
+    W, H = 1440, 900
+    fx, fy = (1110, 470) if kind == "hero" else (1150, 430)
+    ticks = "".join(f"M{x} {H-70}V{H-(58 if x % 120 else 44) - 12}" for x in range(80, W-70, 24))
+    vt = "".join(f"M{W-48} {y}H{W-(60 if y % 120 else 74)}" for y in range(150, H-110, 24))
+    ring = "".join(
+        f'<line x1="{fx}" y1="{fy-238}" x2="{fx}" y2="{fy-(222 if a % 30 else 206)}" transform="rotate({a} {fx} {fy})"/>'
+        for a in range(0, 360, 6))
+    d = lambda path, i, extra="": f'<path class="d" pathLength="1" style="--bd:{i*110}ms" d="{path}"{extra}/>'
+    return f'''<svg class="bp bp-{kind}" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <g class="l1">
+        {d(f"M80 118H{W-80}M80 96V170M{W-80} 96V170" + _slashes([(80,118),(W-80,118),(720,118)]), 0)}
+        {d(f"M{W-110} 150V{H-110}M{W-132} 150H{W-88}M{W-132} {H-110}H{W-88}" + _slashes([(W-110,150),(W-110,H-110)]), 1)}
+        {d(f"M240 40V{H}M600 40V{H}M960 40V{H}", 2, ' class="d faint"')}
+        <g class="bubbles">{"".join(f'<circle class="d" pathLength="1" style="--bd:{300+i*120}ms" cx="{x}" cy="40" r="16"/>' for i, x in enumerate((240, 600, 960)))}</g>
+      </g>
+      <g class="l2">
+        {d(f"M{fx-300} {fy-250}h60M{fx-300} {fy-250}v60M{fx+300} {fy-250}h-60M{fx+300} {fy-250}v60M{fx-300} {fy+300}h60M{fx-300} {fy+300}v-60M{fx+300} {fy+300}h-60M{fx+300} {fy+300}v-60", 3, ' class="d rust"')}
+        <g class="ring">{ring}</g>
+        <circle class="d" pathLength="1" style="--bd:500ms" cx="{fx}" cy="{fy}" r="238"/>
+        {d(f"M{fx} {fy-238}A238 238 0 0 1 {fx+238} {fy}", 5, ' class="d rust"')}
+      </g>
+      <g class="l3">
+        {d(f"M{fx-46} {fy}H{fx+46}M{fx} {fy-46}V{fy+46}", 6, ' class="d rust"')}
+        <circle class="d rust" pathLength="1" style="--bd:700ms" cx="{fx}" cy="{fy}" r="14"/>
+        {d(ticks, 4)}
+        {d(vt, 5)}
+        {d(f"M60 {H-150}L360 {H-450}M60 {H-150}h80M60 {H-150}v-80", 7, ' class="d rust faint"')}
+      </g>
+      <line class="scan" x1="0" y1="0" x2="{W}" y2="0"/>
+    </svg>'''
+
+def tape(row1, row2, extra=""):
+    """Dual-track marquee. Decorative duplicate of facts that are already on the page, so aria-hidden."""
+    sep = '<span class="tape-sep"></span>'
+    run = lambda items: '<div class="tape-run">' + "".join(f'<span class="tape-item">{t}</span>{sep}' for t in items) + '</div>'
+    return f'''  <div class="tape no-print{extra}" aria-hidden="true">
+    <div class="tape-row r1"><div class="tape-track" data-dir="-1" data-speed="46">{run(row1)}{run(row1)}</div></div>
+    <div class="tape-row r2"><div class="tape-track" data-dir="1" data-speed="34">{run(row2)}{run(row2)}</div></div>
+  </div>
+'''
+
 def write(name, s):
     open(os.path.join(ROOT, name), "w").write(s)
     print("wrote", name, len(s))
+
+
+EP_TITLES = [E(e["title"].split(":")[0]) for e in sorted(EPISODES, key=lambda e: e["num"])]
+EP_META = [f'Episode {e["num"]:02d} &middot; {e["date"]} &middot; {e["length"]}' for e in sorted(EPISODES, key=lambda e: e["num"])]
+SCHED = ["New full episodes Fridays 9am Central", "Shorts most mornings 7am Central"]
+THEMES = ["Legacy", "Faith", "Family", "Freedom"]
+TAPE_HOME = tape(EP_TITLES, EP_META + SCHED)
+TAPE_THEMES = tape(["One life. Every part of it."] + THEMES, THEMES + SCHED + ["YouTube &middot; Spotify &middot; TikTok"], " tape-alt")
 
 # ---------------- index.html ----------------
 L = EPISODES[0]
@@ -239,6 +299,7 @@ tcards = "\n".join(f'''<article class="card tcard"><span class="icon">{I[ic]}</s
 index = head("The Build with Mike Montes | One life. Every part of it.", "The Build is Mike Montes on faith, family, freedom and the legacy you leave. Full episodes on YouTube and Spotify.", "index") + header("home") + f'''
 <main id="main">
   <section class="band hero tex-field no-reveal" aria-labelledby="hero-title">
+    {blueprint("hero")}
     <div class="wrap grid">
       <div class="lg-7">
         <p class="label"><span class="num">The Build</span> with Mike Montes</p>
@@ -259,18 +320,19 @@ index = head("The Build with Mike Montes | One life. Every part of it.", "The Bu
     </div>
   </section>
 
-  <section class="band band-shade latest" id="latest" aria-labelledby="latest-title">
+{TAPE_HOME}  <section class="band band-shade latest" id="latest" aria-labelledby="latest-title">
     <div class="wrap">
       <p class="label"><span class="num">01</span> Latest episode</p>
       <div class="grid">
         <div class="lg-7">
           <div class="player" data-yt="{L["id"]}" data-title="{E(L["title"])}">
             <img src="assets/img/{L["img"]}-1280.webp" srcset="assets/img/{L["img"]}-640.webp 640w, assets/img/{L["img"]}-1280.webp 1280w" sizes="(min-width:1024px) 46vw, 88vw" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            <span class="vu vu-big" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <button type="button" aria-label="Play episode {L["num"]}: {E(L["title"])}"><span class="play">{I["play"]}</span></button>
           </div>
         </div>
         <div class="lg-5">
-          <p class="ep-meta"><span>Episode {L["num"]}</span><span>{I["cal"]}<time datetime="{L["date_iso"]}">{L["date"]}</time></span><span>{I["clock"]}{L["length"]}</span></p>
+          <p class="ep-meta"><span>{VU}Episode {L["num"]}</span><span>{I["cal"]}<time datetime="{L["date_iso"]}">{L["date"]}</time></span><span>{I["clock"]}{L["length"]}</span></p>
           <h2 id="latest-title" class="sr-only">Latest episode</h2>
           <h3>{E(L["title"])}</h3>
           <p>{E(L["paras"][0])}</p>
@@ -319,7 +381,7 @@ index = head("The Build with Mike Montes | One life. Every part of it.", "The Bu
     </div>
   </section>
 
-  <section class="band band-shade" aria-labelledby="meet">
+{TAPE_THEMES}  <section class="band band-shade" aria-labelledby="meet">
     <div class="wrap grid" style="align-items:center">
       <div class="lg-5">
         <div class="frame" style="max-width:min(28rem,448px);margin:0 auto">
@@ -334,7 +396,7 @@ index = head("The Build with Mike Montes | One life. Every part of it.", "The Bu
         </div>
         <ol class="timeline">
           <li><span class="when">Mid-2000s</span><span class="what">Graphic design at Gateway Church</span></li>
-          <li><span class="when">2011</span><span class="what">Started the agency that became Niche Agency</span></li>
+          <li><span class="when" data-count>2011</span><span class="what">Started the agency that became Niche Agency</span></li>
           <li><span class="when">2017 to 2020</span><span class="what">Co-founded EnsureWP, sold in January 2020</span></li>
           <li><span class="when">Today</span><span class="what">Yavin Digital, The Tribe Maker, and The Build</span></li>
         </ol>
@@ -390,7 +452,7 @@ def ep_row(e):
   </div>
   <div class="ep-text">
     <p class="ep-num" aria-hidden="true" data-n="{e["num"]:02d}"></p>
-    <p class="ep-meta" style="margin-top:0"><span>Episode {e["num"]}</span><span>{I["cal"]}<time datetime="{e["date_iso"]}">{e["date"]}</time></span><span>{I["clock"]}{e["length"]}</span></p>
+    <p class="ep-meta" style="margin-top:0"><span>{VU}Episode {e["num"]}</span><span>{I["cal"]}<time datetime="{e["date_iso"]}">{e["date"]}</time></span><span>{I["clock"]}{e["length"]}</span></p>
     <h2 style="font-size:clamp(1.5rem,1.1rem + 1.2vw,2.125rem)">{E(e["title"])}</h2>
     {paras}
     <p class="small muted">{E(e["scripture"])}</p>
@@ -410,16 +472,22 @@ shorts = "".join(f'''<a class="short" href="https://www.youtube.com/shorts/{s["i
 episodes = head("Episodes | The Build with Mike Montes", "Every full episode and Short of The Build with Mike Montes, with chapters and Scripture references.", "episodes") + header("episodes") + f'''
 <main id="main">
   <section class="page-hero band-paper tex-field no-reveal" aria-labelledby="ep-title">
+    {blueprint("page")}
     <div class="wrap">
       <p class="label"><span class="num">Episodes</span> The Build with Mike Montes</p>
       <h1 id="ep-title" class="display" data-assemble>Every episode.</h1>
       <span class="rule3" aria-hidden="true"></span>
       <p class="lede measure" style="margin-left:0">Three full episodes and ten Shorts so far, newest first. New full episodes Fridays at 9am Central on YouTube and Spotify.</p>
+      <dl class="stats">
+        <div><dt>Full episodes</dt><dd data-count>{len(EPISODES)}</dd></div>
+        <div><dt>Shorts</dt><dd data-count>{len(SHORTS)}</dd></div>
+        <div><dt>Core themes</dt><dd data-count>4</dd></div>
+      </dl>
       <div class="actions"><a class="btn" href="{YT_SUB}" target="_blank" rel="noopener">{I["youtube"]} Subscribe on YouTube</a></div>
     </div>
   </section>
 
-  <section class="band band-paper" aria-label="Full episodes">
+{TAPE_HOME}  <section class="band band-paper" aria-label="Full episodes">
     <div class="wrap">
       <p class="label"><span class="num">01</span> Full episodes</p>
       {"".join(ep_row(e) for e in EPISODES)}
@@ -452,6 +520,7 @@ partners = "".join(f'''<article class="card co"><span class="icon">{I[ic]}</span
 about = head("My story | Mike Montes, The Build", "Mike Montes: graphic designer, agency builder, husband, dad and grandfather. The story behind The Build, and the companies he owns.", "about") + header("about") + f'''
 <main id="main">
   <section class="page-hero band-paper tex-field no-reveal" aria-labelledby="story-title">
+    {blueprint("page")}
     <div class="wrap grid" style="align-items:center">
       <div class="lg-7">
         <p class="label"><span class="num">My story</span> Mike Montes</p>
@@ -465,7 +534,7 @@ about = head("My story | Mike Montes, The Build", "Mike Montes: graphic designer
     </div>
   </section>
 
-  <section class="band band-paper chapter" aria-labelledby="ch1">
+{TAPE_THEMES}  <section class="band band-paper chapter" aria-labelledby="ch1">
     <div class="wrap grid">
       <div class="lg-4"><p class="ch-num">Chapter 01</p><h2 id="ch1">Learning the craft.</h2></div>
       <div class="lg-7 lg-start-6 measure">
@@ -598,16 +667,17 @@ COLORS = [
  ("Margin Gray", "#666259", "Small caps labels, Scripture references, captions. 5.25:1 on Paper."),
  ("Cut Black", "#0D0D0D", "Statement rooms and the footer only."),
 ]
-swatches = "".join(f'''<article class="swatch"><div class="chip" style="background:{h}"></div><div class="info"><h3>{n}</h3><code>{h}</code><p>{E(r)}</p></div></article>''' for n, h, r in COLORS)
+swatches = "".join(f'''<article class="swatch"><div class="chip" style="background:{h}"></div><div class="info"><h3>{n}</h3><button class="hex" type="button" data-hex="{h}"><code>{h}</code><span class="hex-cta">Copy</span></button><p>{E(r)}</p></div></article>''' for n, h, r in COLORS)
 
 brand = head("Brand Standards | The Build", "The Build brand standards: logo, color, type, buttons, voice and usage rules.", "brand") + header("brand") + f'''
 <main id="main">
   <section class="band band-paper tex-field no-reveal cover-page" aria-labelledby="brand-title" style="padding-top:clamp(3rem,2rem + 4vw,6rem);padding-bottom:clamp(3rem,2rem + 4vw,6rem)">
+    {blueprint("page")}
     <div class="wrap">
       <div class="cover-card">
         <p class="label" style="justify-content:center;width:100%"><span class="num">Brand Guide</span> Prepared by The Tribe Maker</p>
         <img class="hero-logo" src="assets/brand/the-build-stacked-tagline-dark-transparent.svg" alt="The Build. One life. Every part of it." width="420" height="125">
-        <h1 id="brand-title" class="display-m">Brand standards</h1>
+        <h1 id="brand-title" class="display-m" data-assemble>Brand standards</h1>
         <span class="rule3" aria-hidden="true"></span>
         <p class="measure" style="margin-left:auto;margin-right:auto">The Build is Mike Montes's channel, podcast and personal brand. Paper first, Charcoal type, Rust as jewelry. Real artifacts, plain words.</p>
         <p class="small muted" style="margin-bottom:0">mike<wbr>@thetribemaker<wbr>.com · Source: The Build brand kit, Nov 2026</p>
@@ -619,7 +689,7 @@ brand = head("Brand Standards | The Build", "The Build brand standards: logo, co
     </div>
   </section>
 
-  <section class="band band-paper print-page" id="logo" aria-labelledby="s-logo">
+{tape([n + " " + h for n, h, r in COLORS], ["Figtree", "Barlow Condensed", "Caveat", "Paper first", "Charcoal type", "Rust as jewelry"], " tape-alt")}  <section class="band band-paper print-page" id="logo" aria-labelledby="s-logo">
     <div class="wrap">
       <div class="section-title"><span class="num">01</span><h2 id="s-logo">Logo</h2></div>
       <div class="cards c3">{logos}</div>
