@@ -7,7 +7,7 @@ E = html.escape
 
 YT_CHANNEL = "https://www.youtube.com/@TheBuildNow"
 YT_SUB = "https://www.youtube.com/@TheBuildNow?sub_confirmation=1"
-SPOTIFY = "https://open.spotify.com/search/The%20Build%20Mike%20Montes/podcasts"   # show URL not found yet: search link until Mike sends it
+SPOTIFY = "https://open.spotify.com/show/3psBSqFS4TueMi8qtp0SCg"
 TIKTOK = "https://www.tiktok.com/@mikebmontes"
 
 I = {
@@ -212,7 +212,6 @@ def platform_cards():
     <h3>Spotify</h3>
     <p class="handle">The Build podcast</p>
     <p>The same episodes as audio, for the truck, the gym or the job site.</p>
-    <p class="small muted">Show page coming soon. For now, Listen opens a Spotify search for The Build.</p>
     <div class="card-foot" style="width:100%"><a class="go" href="{SPOTIFY}" target="_blank" rel="noopener">Listen {I["ext"]}<span class="sr-only"> (opens in a new tab)</span></a></div>
   </article>
   <article class="card platform">
