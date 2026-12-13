@@ -118,7 +118,7 @@ def header(cur):
     links = a("episodes.html", "Episodes", "episodes") + a("about.html", "My story", "about") + a("about.html#companies", "Companies", "companies")
     return f'''<header class="site-header">
   <div class="wrap">
-    <a class="brand-link" href="index.html" aria-label="The Build, home"><img src="assets/brand/the-build-wordmark-dark-transparent.svg" alt="The Build" width="210" height="46"></a>
+    <a class="brand-link" href="index.html" aria-label="The Build, home"><img src="assets/brand/the-build-wordmark-dark-transparent.svg" alt="The Build" width="210" height="46"><span class="brand-sub">MikeMontes.com</span></a>
     <nav class="nav" aria-label="Main">
       <ul>{links}<li><a class="btn" href="{YT_SUB}" target="_blank" rel="noopener">Subscribe</a></li></ul>
     </nav>
