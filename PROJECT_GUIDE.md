@@ -52,5 +52,5 @@ Mobile first: 390px base, breakpoints 640px and 1024px. Wrap 88% / 84% / 82%, ma
 
 ## How to update
 - New episode: refresh _work/videos.json from the YouTube feed, add the episode to EPISODES in gen.py, add 640/1280 WebP thumbnails, run gen.py.
-- Spotify show URL: set SPOTIFY in gen.py, remove the "Show page coming soon" line in platform_cards(), run gen.py.
+- Spotify show URL: in place (SPOTIFY in gen.py = https://open.spotify.com/show/3psBSqFS4TueMi8qtp0SCg). To change it, edit SPOTIFY and run gen.py.
 - New photo of Mike: replace assets/img/mike-outdoor-* (4:5, 540 and 810 wide) and/or mike-studio-* (480 and 800 wide), keeping the file names and sizes.
