@@ -23,7 +23,7 @@ Do not add any company, client or partner that is not listed above without Mike'
 
 ## Channels
 - YouTube: @TheBuildNow, channel ID UCTaQZ4t-Q5ZyZZKDb9vs4Bw. Subscribe link uses ?sub_confirmation=1.
-- Spotify: show URL not available yet. All Spotify links open https://open.spotify.com/search/The%20Build%20Mike%20Montes/podcasts, with a visible "Show page coming soon" line on the Spotify card. Swap to the show URL when Mike sends it (constant SPOTIFY in tools/gen.py).
+- Spotify: show URL in place, https://open.spotify.com/show/3psBSqFS4TueMi8qtp0SCg (constant SPOTIFY in tools/gen.py). Every Spotify link on the site opens the show page.
 - TikTok: https://www.tiktok.com/@mikebmontes.
 
 ## In scope for development
@@ -36,4 +36,4 @@ Do not add any company, client or partner that is not listed above without Mike'
 Email signup, contact or speaking form, /watch archive by topic, /books, CMS, analytics (add GA4 only on Mike's yes), domain and DNS changes, a precinct or civic chapter, family names beyond "Tabbie" (already public in Episode 1), family photos.
 
 ## Pending from Mike (does not block review)
-1. Spotify show URL. 2. New photo of Mike (current headshots are temporary placeholders). 3. PrintThru one-liner and link. 4. Partnership descriptions and links. 5. Final domain (site plan recommends mikemontes.co). 6. Channel display name "The Build Now" vs "The Build".
+1. New photo of Mike (current headshots are temporary placeholders). 2. PrintThru one-liner and link. 3. Partnership descriptions and links. 4. Final domain (site plan recommends mikemontes.co). 5. Channel display name "The Build Now" vs "The Build".
